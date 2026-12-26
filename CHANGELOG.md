@@ -6,6 +6,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Hide scores**, in Settings: results of the last 7 days stay hidden in the lists and on
+  the game page until you press "Show the score", so you can watch the highlights first.
+  Overtime, periods, records and the share picture are hidden too, and the thumbnail of the
+  highlights is blurred. Off by default. Standings, player stats and news are not hidden.
+
 ## [1.6.0] - 2026-12-26
 
 ### Added

@@ -7,6 +7,8 @@ export type ThemePref = 'system' | 'light' | 'dark';
 interface Settings {
   theme: ThemePref;
   lang: Lang;
+  /** Scores of recent games stay hidden until asked for. */
+  hideScores: boolean;
 }
 
 function defaultLang(): Lang {
@@ -18,7 +20,7 @@ function defaultLang(): Lang {
   }
 }
 
-const store = createStore<Settings>('pota:settings', { theme: 'system', lang: defaultLang() });
+const store = createStore<Settings>('pota:settings', { theme: 'system', lang: defaultLang(), hideScores: false });
 const darkQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 export const useSettings = store.useStore;
@@ -47,6 +49,10 @@ export function setTheme(theme: ThemePref) {
 
 export function setLang(lang: Lang) {
   store.set({ lang });
+}
+
+export function setHideScores(hideScores: boolean) {
+  store.set({ hideScores });
 }
 
 function resolveDark(theme: ThemePref): boolean {

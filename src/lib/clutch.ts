@@ -9,8 +9,9 @@ export const CLUTCH_MARGIN = 5;
 export function isClutch(g: Game, league?: Pick<LeagueDef, 'periods'>): boolean {
   if (g.status !== 'live' || g.isBreak || g.isHalftime || !g.clock?.trim()) return false;
   if ((g.period ?? 0) < (league?.periods ?? 4)) return false;
+  if (g.home.score === null || g.away.score === null) return false;
   const left = clockToSeconds(g.clock);
-  const margin = Math.abs((g.home.score ?? 0) - (g.away.score ?? 0));
+  const margin = Math.abs(g.home.score - g.away.score);
   return left > 0 && left <= CLUTCH_SECONDS && margin <= CLUTCH_MARGIN;
 }
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, EyeOff } from 'lucide-react';
 import type { Game, LeagueDef, Side } from '../../data/types';
 import { useGame } from '../../data/queries';
 import { useI18n } from '../../i18n';
@@ -9,6 +9,8 @@ import { LeagueBadge, TeamLogo } from '../ui/Media';
 import { LiveDot, RollingScore } from '../ui/Live';
 import { MiniShots } from '../shots/ShotChart';
 import { QuarterTable } from './QuarterTable';
+import { maskGame } from '../../lib/spoiler';
+import { useIsHidden } from '../../state/spoilers';
 import { gamePath } from './GameRow';
 import s from './featured.module.css';
 
@@ -19,7 +21,9 @@ export function FeaturedGame({ game, league, kind, compact }: { game: Game; leag
   const { t, lang } = i18n;
   const theme = useResolvedTheme();
   const detail = useGame(game.leagueId, game.status === 'scheduled' ? undefined : game.id);
-  const g = detail.data?.game ?? game;
+  const real = detail.data?.game ?? game;
+  const hidden = useIsHidden()(real);
+  const g = hidden ? maskGame(real) : real;
   const colors = teamColors(g.home.team, g.away.team, theme);
   const live = g.status === 'live';
   const title = kind === 'live' ? t('featuredLive') : kind === 'next' ? t('featuredNext') : t('featuredLast');
@@ -57,11 +61,15 @@ export function FeaturedGame({ game, league, kind, compact }: { game: Game; leag
             </>
           ) : (
             <>
-              <span className={s.score}>
-                <RollingScore value={g.home.score} live={live} />
-                <span className={s.dash}>–</span>
-                <RollingScore value={g.away.score} live={live} />
-              </span>
+              {hidden ? (
+                <EyeOff size={30} role="img" aria-label={t('scoreHidden')} />
+              ) : (
+                <span className={s.score}>
+                  <RollingScore value={g.home.score} live={live} />
+                  <span className={s.dash}>–</span>
+                  <RollingScore value={g.away.score} live={live} />
+                </span>
+              )}
               <span className={`${s.status} ${live ? s.statusLive : ''}`}>{i18n.statusLong(g, league)}</span>
             </>
           )}
@@ -77,7 +85,7 @@ export function FeaturedGame({ game, league, kind, compact }: { game: Game; leag
           <QuarterTable game={g} league={league} compact />
         </div>
       )}
-      {!compact && detail.data && (detail.data.shots?.length ?? 0) > 0 && (
+      {!compact && !hidden && detail.data && (detail.data.shots?.length ?? 0) > 0 && (
         <div className={s.shots}>
           <MiniShots detail={detail.data} league={league} colors={colors} />
         </div>

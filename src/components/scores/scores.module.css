@@ -193,6 +193,24 @@
   gap: 10px 14px;
 }
 
+.hiddenChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+}
+.hiddenChip b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .progress {
   position: relative;
   display: inline-flex;

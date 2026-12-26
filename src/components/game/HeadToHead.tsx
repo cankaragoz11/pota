@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { History } from 'lucide-react';
+import { EyeOff, History } from 'lucide-react';
 import type { Game, GameHistory, LeagueDef, Side, StandingRow, TeamRef } from '../../data/types';
 import { useStandings } from '../../data/queries';
 import { useI18n } from '../../i18n';
@@ -8,6 +8,7 @@ import type { TeamColors } from '../../lib/color';
 import { gamePath, GameRow } from '../games/GameRow';
 import { TeamLogo } from '../ui/Media';
 import { Card, CardHeader, EmptyState, Skeleton } from '../ui/States';
+import { useIsHidden } from '../../state/spoilers';
 import s from './game.module.css';
 
 const SIDES = ['home', 'away'] as const;
@@ -31,6 +32,7 @@ export function H2HSummary({
 }) {
   const i18n = useI18n();
   const { t } = i18n;
+  const isHidden = useIsHidden();
   const sum = summarizeHistory(game, history.meetings);
   const next = [...history.meetings].reverse().find((m) => m.status === 'scheduled' && new Date(m.start).getTime() > Date.now());
   const team = (side: Side): TeamRef => game[side].team;
@@ -92,7 +94,7 @@ export function H2HSummary({
               <span className={s.h2hLastGame}>
                 {sum.last.home.team.short ?? sum.last.home.team.name}{' '}
                 <b className="tnum">
-                  {sum.last.home.score}–{sum.last.away.score}
+                  {isHidden(sum.last) ? '–' : `${sum.last.home.score}–${sum.last.away.score}`}
                 </b>{' '}
                 {sum.last.away.team.short ?? sum.last.away.team.name}
               </span>
@@ -135,13 +137,14 @@ export function H2HMeetings({ history, league }: { history: GameHistory; league:
 function FormColumn({ team, games, league }: { team: TeamRef; games: Game[]; league: LeagueDef }) {
   const i18n = useI18n();
   const { t } = i18n;
+  const isHidden = useIsHidden();
   const wins = games.filter((g) => g[g.home.team.id === team.id ? 'home' : 'away'].winner === true).length;
   return (
     <div className={s.form}>
       <header className={s.formHead}>
         <TeamLogo team={team} size={22} />
         <span>{team.short ?? team.name}</span>
-        {games.length > 0 && (
+        {games.length > 0 && !games.some(isHidden) && (
           <span className={s.formRecord}>
             {wins}-{games.length - wins}
           </span>
@@ -153,18 +156,23 @@ function FormColumn({ team, games, league }: { team: TeamRef; games: Game[]; lea
             const mine: Side = g.home.team.id === team.id ? 'home' : 'away';
             const opp = g[mine === 'home' ? 'away' : 'home'];
             const won = g[mine].winner === true;
+            const hidden = isHidden(g);
             return (
               <li key={g.id}>
                 <Link to={`/mac/${league.id}/${encodeURIComponent(g.id)}`} className={s.formItem}>
-                  <span className={won ? s.formW : s.formL} title={won ? t('formWinLong') : t('formLossLong')}>
-                    {won ? t('formWin') : t('formLoss')}
-                  </span>
+                  {hidden ? (
+                    <EyeOff size={16} role="img" aria-label={t('scoreHidden')} />
+                  ) : (
+                    <span className={won ? s.formW : s.formL} title={won ? t('formWinLong') : t('formLossLong')}>
+                      {won ? t('formWin') : t('formLoss')}
+                    </span>
+                  )}
                   <span className={s.formOpp}>
                     {mine === 'home' ? t('vs') : t('at')} {opp.team.short ?? opp.team.name}
                     <small className={s.formDate}>{i18n.dateShort(g.start)}</small>
                   </span>
                   <span className="tnum">
-                    {g[mine].score}-{opp.score}
+                    {hidden ? '–' : `${g[mine].score}-${opp.score}`}
                   </span>
                 </Link>
               </li>

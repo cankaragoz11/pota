@@ -1,8 +1,8 @@
 import { Link, Outlet, useOutletContext, useParams } from 'react-router';
-import { Clock3, Crosshair, ListOrdered, Users } from 'lucide-react';
+import { Clock3, Crosshair, Eye, EyeOff, ListOrdered, Users } from 'lucide-react';
 import { getLeague } from '../data/leagues';
 import { useGame, useGameHistory } from '../data/queries';
-import type { GameDetail, LeagueDef, Side } from '../data/types';
+import type { Game, GameDetail, LeagueDef, Side } from '../data/types';
 import { useI18n } from '../i18n';
 import { teamColors, wash, type TeamColors } from '../lib/color';
 import { useNow } from '../lib/hooks';
@@ -24,6 +24,9 @@ import { RouteTabs } from '../components/ui/Controls';
 import { LeagueBadge, TeamLogo } from '../components/ui/Media';
 import { LiveDot, RollingScore } from '../components/ui/Live';
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from '../components/ui/States';
+import { maskGame } from '../lib/spoiler';
+import { revealGame, useIsHidden } from '../state/spoilers';
+import u from '../components/ui/ui.module.css';
 import { LeagueMissing } from './NotFound';
 import s from '../components/game/game.module.css';
 
@@ -47,10 +50,20 @@ function Freshness({ updatedAt }: { updatedAt: number }) {
   );
 }
 
-function GameHeader({ detail, league, colors }: Ctx) {
+function RevealButton({ game }: { game: Game }) {
+  const { t } = useI18n();
+  return (
+    <button type="button" className={u.button} onClick={() => revealGame(game)}>
+      <Eye size={16} aria-hidden />
+      {t('scoreReveal')}
+    </button>
+  );
+}
+
+function GameHeader({ detail, league, colors, hidden }: Ctx & { hidden: boolean }) {
   const i18n = useI18n();
   const { t, lang } = i18n;
-  const g = detail.game;
+  const g = hidden ? maskGame(detail.game) : detail.game;
   const live = g.status === 'live';
   const team = (side: Side) => {
     const sd = g[side];
@@ -88,15 +101,19 @@ function GameHeader({ detail, league, colors }: Ctx) {
             </>
           ) : (
             <>
-              <span className={s.hScore}>
-                <span className={g.status === 'final' && g.home.winner === false ? s.hLoser : undefined}>
-                  <RollingScore value={g.home.score} live={live} />
+              {hidden ? (
+                <RevealButton game={g} />
+              ) : (
+                <span className={s.hScore}>
+                  <span className={g.status === 'final' && g.home.winner === false ? s.hLoser : undefined}>
+                    <RollingScore value={g.home.score} live={live} />
+                  </span>
+                  <span className={s.hDash}>–</span>
+                  <span className={g.status === 'final' && g.away.winner === false ? s.hLoser : undefined}>
+                    <RollingScore value={g.away.score} live={live} />
+                  </span>
                 </span>
-                <span className={s.hDash}>–</span>
-                <span className={g.status === 'final' && g.away.winner === false ? s.hLoser : undefined}>
-                  <RollingScore value={g.away.score} live={live} />
-                </span>
-              </span>
+              )}
               <span className={`${s.hStatus} ${live ? s.hStatusLive : ''}`}>
                 {live && <LiveDot />}
                 {i18n.statusLong(g, league)}
@@ -109,7 +126,7 @@ function GameHeader({ detail, league, colors }: Ctx) {
       {/* Screen readers read this out whenever the score or the period changes. */}
       {(live || g.status === 'final') && (
         <p className="sr-only" role="status" aria-atomic="true">
-          {`${g.home.team.name} ${g.home.score ?? '–'}, ${g.away.team.name} ${g.away.score ?? '–'}, ${live && g.period && !g.isBreak && !g.isHalftime ? i18n.period(league, g.period, true) : i18n.statusLong(g, league)}`}
+          {hidden ? t('scoreHidden') : `${g.home.team.name} ${g.home.score ?? '–'}, ${g.away.team.name} ${g.away.score ?? '–'}, ${live && g.period && !g.isBreak && !g.isHalftime ? i18n.period(league, g.period, true) : i18n.statusLong(g, league)}`}
         </p>
       )}
       <div className={s.hBars} aria-hidden>
@@ -121,9 +138,27 @@ function GameHeader({ detail, league, colors }: Ctx) {
           <QuarterTable game={g} league={league} />
         </div>
       )}
-      {g.status === 'final' && <ShareGame detail={detail} league={league} />}
+      {g.status === 'final' && !hidden && <ShareGame detail={detail} league={league} />}
       {live && <Freshness updatedAt={detail.updatedAt} />}
     </section>
+  );
+}
+
+/** Stands in for every tab while the score is hidden: the video, the reveal button and the facts. */
+function HiddenGame({ detail, league }: { detail: GameDetail; league: LeagueDef }) {
+  const { t } = useI18n();
+  return (
+    <div className={s.grid}>
+      <div className={s.colMain}>
+        <GameVideo game={detail.game} veiled />
+        <Card>
+          <EmptyState icon={<EyeOff size={22} />} title={t('scoreHiddenTitle')} hint={t('scoreHiddenText')} />
+        </Card>
+      </div>
+      <div className={s.colSide}>
+        <GameInfo detail={detail} league={league} />
+      </div>
+    </div>
   );
 }
 
@@ -176,11 +211,13 @@ export function GamePage() {
   const { t } = useI18n();
   const theme = useResolvedTheme();
   const q = useGame(leagueId, gameId);
+  const isHidden = useIsHidden();
   const comments = useComments(q.data ? commentKey(q.data.game) : undefined);
   if (!league) return <LeagueMissing leagueId={leagueId} />;
   if (q.isLoading) return <GameSkeleton />;
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} title={t('gameNotFound')} />;
   const detail = q.data;
+  const hidden = isHidden(detail.game);
   const colors = teamColors(detail.game.home.team, detail.game.away.team, theme);
   const base = `/mac/${league.id}/${encodeURIComponent(detail.game.id)}`;
   const tabs = [
@@ -199,11 +236,11 @@ export function GamePage() {
         {detail.game.home.team.name} – {detail.game.away.team.name}
       </h1>
       <div className={s.headerCard}>
-        <GameHeader {...ctx} />
+        <GameHeader {...ctx} hidden={hidden} />
         <RouteTabs items={tabs} label={t('tabSummary')} />
       </div>
       <div className={s.panel}>
-        <Outlet context={ctx} />
+        {hidden ? <HiddenGame detail={detail} league={league} /> : <Outlet context={ctx} />}
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import { StarButton } from '../components/ui/Controls';
 import { LeagueBadge, TeamLogo } from '../components/ui/Media';
 import { LiveDot } from '../components/ui/Live';
 import { Card, EmptyState, Skeleton } from '../components/ui/States';
+import { useIsHidden } from '../state/spoilers';
 import s from './favorites.module.css';
 
 function GameLine({ game, teamId, label }: { game: Game; teamId: string; label: string }) {
@@ -19,6 +20,7 @@ function GameLine({ game, teamId, label }: { game: Game; teamId: string; label: 
   const mine: Side = game.home.team.id === teamId ? 'home' : 'away';
   const opp = game[mine === 'home' ? 'away' : 'home'];
   const won = game.status === 'final' && game[mine].winner === true;
+  const hidden = useIsHidden()(game);
   return (
     <Link to={gamePath(game)} className={s.gameLine}>
       <span className={s.gameLabel}>{label}</span>
@@ -27,7 +29,11 @@ function GameLine({ game, teamId, label }: { game: Game; teamId: string; label: 
         {mine === 'home' ? i18n.t('vs') : i18n.t('at')} {opp.team.short ?? opp.team.name}
       </span>
       <span className={s.gameRight}>
-        {game.status === 'final' ? (
+        {hidden ? (
+          <span className={s.when}>
+            {game.status === 'live' && <LiveDot />} {i18n.t('scoreHidden')}
+          </span>
+        ) : game.status === 'final' ? (
           <>
             <span className={won ? s.w : s.l}>{won ? i18n.t('formWin') : i18n.t('formLoss')}</span>
             <span className="tnum">
@@ -58,6 +64,7 @@ function FavoriteCard({ fav }: { fav: FavTeam }) {
   const live = games.find((g) => g.status === 'live');
   const next = games.find((g) => g.status === 'scheduled' && new Date(g.start).getTime() > now - 3 * 3600_000);
   const last = [...games].reverse().find((g) => g.status === 'final');
+  const recordTells = useIsHidden()(last ?? live ?? ({ status: 'scheduled' } as Game));
   const team = q.data?.team ?? { id: fav.id, name: fav.name, logo: fav.logo, color: fav.color };
   return (
     <article className={s.card}>
@@ -70,7 +77,7 @@ function FavoriteCard({ fav }: { fav: FavTeam }) {
               <span className={s.cardLeague}>
                 <LeagueBadge league={league} size={14} />
                 {league.short}
-                {q.data?.record && ` · ${q.data.record.w}-${q.data.record.l}`}
+                {q.data?.record && !recordTells && ` · ${q.data.record.w}-${q.data.record.l}`}
               </span>
             )}
           </span>

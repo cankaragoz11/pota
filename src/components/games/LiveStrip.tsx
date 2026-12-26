@@ -5,6 +5,8 @@ import { teamColors } from '../../lib/color';
 import { useResolvedTheme } from '../../state/settings';
 import { TeamLogo } from '../ui/Media';
 import { LiveDot, RollingScore } from '../ui/Live';
+import { useIsHidden } from '../../state/spoilers';
+import { EyeOff } from 'lucide-react';
 import { gamePath } from './GameRow';
 import s from './games.module.css';
 
@@ -12,6 +14,7 @@ import s from './games.module.css';
 export function LiveStrip({ items }: { items: Array<{ game: Game; league: LeagueDef }> }) {
   const i18n = useI18n();
   const theme = useResolvedTheme();
+  const isHidden = useIsHidden();
   if (!items.length) return null;
   return (
     <section className={s.strip} aria-label={i18n.t('filterLive')}>
@@ -22,6 +25,7 @@ export function LiveStrip({ items }: { items: Array<{ game: Game; league: League
       <div className={`${s.stripScroller} ${items.length === 1 ? s.stripSingle : ''}`}>
         {items.map(({ game: g, league }) => {
           const colors = teamColors(g.home.team, g.away.team, theme);
+          const hidden = isHidden(g);
           const st = i18n.statusShort(g, league);
           return (
             <Link key={g.id} to={gamePath(g)} className={s.stripCard}>
@@ -41,7 +45,7 @@ export function LiveStrip({ items }: { items: Array<{ game: Game; league: League
                   <TeamLogo team={g[side].team} size={22} />
                   <span className={s.stripName}>{g[side].team.short ?? g[side].team.name}</span>
                   <span className={s.stripScore}>
-                    <RollingScore value={g[side].score} live />
+                    {!hidden ? <RollingScore value={g[side].score} live /> : side === 'home' && <EyeOff size={16} role="img" aria-label={i18n.t('scoreHidden')} />}
                   </span>
                 </span>
               ))}

@@ -15,6 +15,7 @@ import { LeagueBadge, PlayerPhoto, TeamLogo } from '../components/ui/Media';
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from '../components/ui/States';
 import { LeagueMissing } from './NotFound';
 import t from '../components/tables/tables.module.css';
+import { useIsHidden } from '../state/spoilers';
 import s from './team.module.css';
 
 interface Ctx {
@@ -115,6 +116,7 @@ function NextGame({ game, team, league }: { game: Game; team: TeamDetail; league
   const i18n = useI18n();
   const mine: Side = game.home.team.id === team.team.id ? 'home' : 'away';
   const opp = game[mine === 'home' ? 'away' : 'home'].team;
+  const hidden = useIsHidden()(game);
   return (
     <Link to={gamePath(game)} className={s.next}>
       <TeamLogo team={opp} size={44} />
@@ -130,7 +132,7 @@ function NextGame({ game, team, league }: { game: Game; team: TeamDetail; league
       </span>
       {game.status === 'live' ? (
         <span className={`${s.nextBadge} ${s.nextLive}`}>
-          {game[mine].score}-{game[mine === 'home' ? 'away' : 'home'].score} · {i18n.statusShort(game, league).top}
+          {hidden ? i18n.t('scoreHidden') : `${game[mine].score}-${game[mine === 'home' ? 'away' : 'home'].score}`} · {i18n.statusShort(game, league).top}
         </span>
       ) : (
         <span className={s.nextBadge}>{i18n.relativeIn(game.start)}</span>

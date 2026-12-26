@@ -224,6 +224,11 @@
   font-size: var(--fs-13);
   font-weight: 600;
 }
+.settingsHint {
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+}
 .settingsInstall {
   margin-top: 6px;
   padding: 12px;

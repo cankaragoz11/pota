@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { CalendarDays, GitCompareArrows, Monitor, Moon, Newspaper, Search, Settings2, Star, Sun, Trophy, Download, X } from 'lucide-react';
+import { CalendarDays, Eye, EyeOff, GitCompareArrows, Monitor, Moon, Newspaper, Search, Settings2, Star, Sun, Trophy, Download, X } from 'lucide-react';
 import { useI18n, type TKey } from '../../i18n';
-import { setLang, setTheme, useSettings, type ThemePref } from '../../state/settings';
+import { setHideScores, setLang, setTheme, useSettings, type ThemePref } from '../../state/settings';
 import { openSearch, promptInstall, useCanInstall } from '../../state/ui';
 import { Segmented } from '../ui/Controls';
 import { LogoMark, Wordmark } from './Logo';
@@ -21,6 +21,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const theme = useSettings((x) => x.theme);
   const lang = useSettings((x) => x.lang);
+  const hideScores = useSettings((x) => x.hideScores);
   const canInstall = useCanInstall();
   return (
     <div className={s.settings} role="dialog" aria-label={t('settings')}>
@@ -56,6 +57,20 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             { value: 'dark', label: t('themeDark'), icon: <Moon size={14} /> },
           ]}
         />
+      </div>
+      <div className={s.settingsRow}>
+        <span className={s.settingsLabel}>{t('scoresLabel')}</span>
+        <Segmented<'show' | 'hide'>
+          label={t('scoresLabel')}
+          size="sm"
+          value={hideScores ? 'hide' : 'show'}
+          onChange={(v) => setHideScores(v === 'hide')}
+          options={[
+            { value: 'show', label: t('scoresShow'), icon: <Eye size={14} /> },
+            { value: 'hide', label: t('scoresHide'), icon: <EyeOff size={14} /> },
+          ]}
+        />
+        <p className={s.settingsHint}>{t('scoresHideHint')}</p>
       </div>
       {canInstall && (
         <div className={s.settingsInstall}>

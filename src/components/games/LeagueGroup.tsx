@@ -7,6 +7,7 @@ import { LiveDot } from '../ui/Live';
 import { GameRow } from './GameRow';
 import { useGamesWithVideo } from '../../data/videos';
 import { clutchFirst } from '../../lib/clutch';
+import { useSettings } from '../../state/settings';
 import s from './games.module.css';
 
 export function LeagueGroup({
@@ -25,6 +26,8 @@ export function LeagueGroup({
 }) {
   const withVideo = useGamesWithVideo(league.id, games, !!videos);
   const { t, lang } = useI18n();
+  // The order would give away which games are close.
+  const hideScores = useSettings((x) => x.hideScores);
   const live = games.filter((g) => g.status === 'live').length;
   const region = { tr: t('regionTr'), eu: t('regionEu'), us: t('regionUs'), world: t('regionWorld') }[league.region];
   const headingId = `lg-${league.id}`;
@@ -54,7 +57,7 @@ export function LeagueGroup({
         </Link>
       </header>
       <div className={s.groupRows}>
-        {clutchFirst(games, league).map((g) => (
+        {(hideScores ? games : clutchFirst(games, league)).map((g) => (
           <GameRow key={g.id} game={g} league={league} favorites={favorites} hasVideo={withVideo.has(g.id)} />
         ))}
       </div>

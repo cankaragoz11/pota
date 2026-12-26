@@ -10,7 +10,7 @@ export const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 /** A thumbnail until clicked, then the YouTube player (privacy-enhanced mode). */
-export function VideoEmbed({ video, className }: { video: Video; className?: string }) {
+export function VideoEmbed({ video, className, veiled }: { video: Video; className?: string; /** Blur the picture and leave the title out: they can tell the result. */ veiled?: boolean }) {
   const { t } = useI18n();
   const [playing, setPlaying] = useState(false);
   return (
@@ -18,14 +18,14 @@ export function VideoEmbed({ video, className }: { video: Video; className?: str
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&playsinline=1`}
-          title={video.title}
+          title={veiled ? t('videoHighlights') : video.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
         />
       ) : (
-        <button type="button" className={s.poster} onClick={() => setPlaying(true)} aria-label={t('videoPlay', { title: video.title })}>
-          <img src={thumb(video.id)} alt="" loading="lazy" decoding="async" />
+        <button type="button" className={s.poster} onClick={() => setPlaying(true)} aria-label={t('videoPlay', { title: veiled ? t('videoHighlights') : video.title })}>
+          <img src={thumb(video.id)} className={veiled ? s.veiled : undefined} alt="" loading="lazy" decoding="async" />
           <span className={s.play} aria-hidden>
             <Play size={22} fill="currentColor" strokeWidth={0} />
           </span>
@@ -43,7 +43,7 @@ function label(t: ReturnType<typeof useI18n>['t'], video: Video, game: Game) {
 }
 
 /** The game's highlights (or the federation's broadcast) when an official channel has it. */
-export function GameVideo({ game }: { game: Game }) {
+export function GameVideo({ game, veiled }: { game: Game; veiled?: boolean }) {
   const i18n = useI18n();
   const { t } = i18n;
   const video = useGameVideo(game);
@@ -56,9 +56,9 @@ export function GameVideo({ game }: { game: Game }) {
           <ExternalLink size={13} aria-hidden />
         </a>
       </CardHeader>
-      <VideoEmbed video={video} className={s.gameFrame} />
+      <VideoEmbed video={video} className={s.gameFrame} veiled={veiled} />
       <p className={s.caption}>
-        <span className={s.title}>{video.title}</span>
+        {!veiled && <span className={s.title}>{video.title}</span>}
         <span className={s.meta}>
           {t('videoFrom', { channel: video.channel })} · {i18n.dateShort(video.published)}
         </span>

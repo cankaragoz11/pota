@@ -245,6 +245,9 @@
   color: var(--ink-2);
   font-weight: 600;
 }
+.scoreHidden {
+  color: var(--ink-3);
+}
 .rowLive .scores {
   color: var(--ink);
 }

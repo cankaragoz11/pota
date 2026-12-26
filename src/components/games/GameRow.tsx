@@ -1,12 +1,14 @@
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { Flame, Play, Star } from 'lucide-react';
+import { EyeOff, Flame, Play, Star } from 'lucide-react';
 import type { Game, LeagueDef, Side } from '../../data/types';
 import { useI18n } from '../../i18n';
 import { usePrefetch } from '../../data/queries';
 import { TeamLogo } from '../ui/Media';
 import { LiveDot, RollingScore, useFlashOnIncrease } from '../ui/Live';
 import { isClutch } from '../../lib/clutch';
+import { maskGame } from '../../lib/spoiler';
+import { useIsHidden } from '../../state/spoilers';
 import s from './games.module.css';
 
 export function gamePath(g: Pick<Game, 'leagueId' | 'id'>) {
@@ -25,15 +27,17 @@ interface Props {
   compact?: boolean;
 }
 
-function GameRowBase({ game: g, league, favorites, showLeague, showDate, hasVideo, compact }: Props) {
+function GameRowBase({ game, league, favorites, showLeague, showDate, hasVideo, compact }: Props) {
   const i18n = useI18n();
+  const hidden = useIsHidden()(game);
+  const g = hidden ? maskGame(game) : game;
   const prefetch = usePrefetch();
   const warm = () => prefetch.game(g.leagueId, g.id);
   const live = g.status === 'live';
   const final = g.status === 'final';
   const clutch = isClutch(g, league);
   const total = (g.home.score ?? 0) + (g.away.score ?? 0);
-  const flash = useFlashOnIncrease(total, live);
+  const flash = useFlashOnIncrease(total, live && !hidden);
   const st = i18n.statusShort(g, league);
   const maxPeriods = Math.max(g.home.periods.length, g.away.periods.length);
 
@@ -41,6 +45,7 @@ function GameRowBase({ game: g, league, favorites, showLeague, showDate, hasVide
   // The team names stay the visible ones, so "click Efes" works with voice control too.
   const spokenStatus = [
     g.status === 'scheduled' && !g.timeTbd ? i18n.time(g.start) : i18n.statusLong(g, league),
+    hidden && i18n.t('scoreHidden'),
     clutch && i18n.t('clutchLong'),
     hasVideo && i18n.t('videoHighlights'),
     showDate && i18n.dateShortYear(g.start),
@@ -120,7 +125,8 @@ function GameRowBase({ game: g, league, favorites, showLeague, showDate, hasVide
         </div>
       )}
       <div className={s.scores} aria-hidden>
-        {(['home', 'away'] as Side[]).map((side) => (
+        {hidden && <EyeOff size={17} className={s.scoreHidden} />}
+        {!hidden && (['home', 'away'] as Side[]).map((side) => (
           <span key={side} className={`${s.score} ${final && g[side].winner ? s.scoreWin : ''} ${final && g[side].winner === false ? s.scoreLost : ''}`}>
             {g[side].score !== null ? <RollingScore value={g[side].score} live={live} /> : ''}
           </span>

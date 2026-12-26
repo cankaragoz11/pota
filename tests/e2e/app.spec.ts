@@ -255,3 +255,35 @@ test('share: the result of a finished game as a picture', async ({ app }) => {
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
 });
+
+test('hidden scores: nothing tells the result until it is asked for', async ({ app }) => {
+  await app.goto('/?tarih=2026-01-06');
+  await app.getByRole('button', { name: 'Ayarlar' }).filter({ visible: true }).click();
+  await app.getByRole('radio', { name: 'Gizle' }).click();
+  expect(await accessibilityProblems(app)).toEqual([]);
+  await app.keyboard.press('Escape');
+
+  const game = app.locator('a[href="/mac/nba/401810362"]').first();
+  await expect(game).toContainText('Skor gizli');
+  await expect(app.locator('main')).not.toContainText(/124|125|UZ/);
+  expect(await accessibilityProblems(app)).toEqual([]);
+  await fitsTheScreen(app);
+
+  // Remembered, on every tab and also when the page is opened from a link.
+  await app.goto('/mac/nba/401810362/box-score');
+  const main = app.locator('main');
+  await expect(main).toContainText('Bu maçın skoru gizli');
+  await expect(main).not.toContainText(/124|125|UZ|Embiid/);
+  await expect(app.getByRole('button', { name: 'Paylaş' })).toHaveCount(0);
+  expect(await accessibilityProblems(app)).toEqual([]);
+  await fitsTheScreen(app);
+
+  await app.getByRole('button', { name: 'Skoru göster' }).click();
+  await expect(app.getByRole('table').filter({ hasText: 'Embiid' })).toBeVisible();
+  await app.goto('/?tarih=2026-01-06');
+  await expect(game).toContainText('124');
+  const others = await app.locator('main a[href^="/mac/"]').filter({ hasText: 'Skor gizli' }).count();
+  expect(others).toBeGreaterThan(0);
+  await app.getByRole('button', { name: /Skorlar gizli/ }).click();
+  await expect(app.locator('main')).not.toContainText('Skor gizli');
+});

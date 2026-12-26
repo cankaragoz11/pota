@@ -7,6 +7,7 @@ import { matchVideo, nameWords, type Video } from '../src/data/videos';
 import { clutchFirst, isClutch } from '../src/lib/clutch';
 import { calendarGames, fileSlug, foldLine, icsText, teamCalendar } from '../src/lib/ics';
 import type { Game } from '../src/data/types';
+import { isSpoiler, maskGame } from '../src/lib/spoiler';
 
 describe('comment moderation', () => {
   it('masks Turkish and English swearing, including spaced and look-alike spellings', () => {
@@ -313,5 +314,38 @@ describe('team calendar (.ics)', () => {
     expect(fileSlug('Fenerbahçe Beko')).toBe('fenerbahce-beko');
     expect(fileSlug('Işık Spor')).toBe('isik-spor');
     expect(fileSlug('???')).toBe('team');
+  });
+});
+
+describe('hidden scores', () => {
+  const now = new Date('2026-01-06T09:00:00Z').getTime();
+  const team = (id: string) => ({ id, name: id });
+  const game = (patch: Partial<Game>): Game => ({
+    id: '1',
+    leagueId: 'nba',
+    start: '2026-01-05T23:00:00Z',
+    status: 'final',
+    period: 5,
+    home: { team: team('a'), score: 124, periods: [30, 30, 30, 20, 14], winner: false, record: '20-14' },
+    away: { team: team('b'), score: 125, periods: [30, 30, 30, 20, 15], winner: true, record: '24-12' },
+    ...patch,
+  });
+
+  it('covers started games of the last week that were not opened yet', () => {
+    expect(isSpoiler(game({}), [], now)).toBe(true);
+    expect(isSpoiler(game({ status: 'live' }), [], now)).toBe(true);
+    expect(isSpoiler(game({ status: 'scheduled' }), [], now)).toBe(false);
+    expect(isSpoiler(game({ start: '2025-12-29T23:00:00Z' }), [], now)).toBe(false);
+    expect(isSpoiler(game({}), ['nba:1'], now)).toBe(false);
+    expect(isSpoiler(game({}), ['euroleague:1'], now)).toBe(true);
+  });
+
+  it('leaves nothing behind that tells the result', () => {
+    const real = game({});
+    const text = JSON.stringify(maskGame(real));
+    for (const tell of ['124', '125', 'winner', 'record', 'period":5', '20-14']) expect(text).not.toContain(tell);
+    expect(maskGame(real).home.team).toEqual(real.home.team);
+    expect(real.home.score).toBe(124);
+    expect(isClutch(maskGame(game({ status: 'live', period: 4, clock: '0:30' })), { periods: 4 })).toBe(false);
   });
 });

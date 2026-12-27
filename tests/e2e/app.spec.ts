@@ -287,3 +287,25 @@ test('hidden scores: nothing tells the result until it is asked for', async ({ a
   await app.getByRole('button', { name: /Skorlar gizli/ }).click();
   await expect(app.locator('main')).not.toContainText('Skor gizli');
 });
+
+test('good games: marked with the reason, and with hidden scores only on request', async ({ app }) => {
+  await app.goto('/?tarih=2026-01-06');
+  const game = app.locator('a[href="/mac/nba/401810362"]').first();
+  await expect(game).toContainText('İyi maç');
+  await expect(game.locator('[title^="İzlemeye değer: uzatmaya gitti"]')).toBeVisible();
+  await fitsTheScreen(app);
+
+  await app.getByRole('button', { name: 'Ayarlar' }).filter({ visible: true }).click();
+  await app.getByRole('radio', { name: 'Gizle' }).click();
+  await app.keyboard.press('Escape');
+  await expect(app.locator('main')).not.toContainText(/İyi maç(?!lar)/);
+
+  await app.getByRole('button', { name: 'İyi maçları işaretle' }).click();
+  await expect(game).toContainText('İyi maç');
+  await expect(game).not.toContainText(/124|125|UZ|uzatma/);
+  await expect(game.locator('[title="İzlemeye değer"]')).toBeVisible();
+  expect(await accessibilityProblems(app)).toEqual([]);
+  await fitsTheScreen(app);
+  await app.getByRole('button', { name: 'İşaretleri kaldır' }).click();
+  await expect(app.locator('main')).not.toContainText(/İyi maç(?!lar)/);
+});

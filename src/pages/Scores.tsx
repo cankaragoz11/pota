@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarX2, Eye, EyeOff, RotateCw, Star, Radio } from 'lucide-react';
+import { CalendarX2, Eye, EyeOff, RotateCw, Star, Radio, ThumbsUp } from 'lucide-react';
 import { useAllGames, usePrefetch, useStandings } from '../data/queries';
 import type { Game, LeagueDef } from '../data/types';
 import { useI18n } from '../i18n';
@@ -20,7 +20,7 @@ import { Segmented } from '../components/ui/Controls';
 import { Card, CardHeader, EmptyState, Skeleton } from '../components/ui/States';
 import { LiveDot } from '../components/ui/Live';
 import u from '../components/ui/ui.module.css';
-import { setHideScores, useSettings } from '../state/settings';
+import { setHideScores, setShowPicks, useSettings } from '../state/settings';
 import s from '../components/scores/scores.module.css';
 
 type Filter = 'all' | 'live' | 'fav';
@@ -112,6 +112,7 @@ export function ScoresPage() {
   const favs = useFavoriteTeamKeys();
   const pinned = useFavorites((f) => f.leagues);
   const hideScores = useSettings((x) => x.hideScores);
+  const showPicks = useSettings((x) => x.showPicks);
   const wideAside = useMediaQuery('(min-width: 1180px)');
   const queryClient = useQueryClient();
   const prefetch = usePrefetch();
@@ -216,6 +217,12 @@ export function ScoresPage() {
               <Eye size={14} aria-hidden />
               {t('scoresShow')}
             </b>
+          </button>
+        )}
+        {hideScores && (
+          <button type="button" className={s.hiddenChip} title={t('picksHint')} onClick={() => setShowPicks(!showPicks)}>
+            <ThumbsUp size={14} aria-hidden />
+            <b>{t(showPicks ? 'picksHide' : 'picksShow')}</b>
           </button>
         )}
         {!allSettled && (

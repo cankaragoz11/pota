@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { tr } from './tr';
 import { en } from './en';
+import type { GoodGameReason } from '../lib/goodGame';
 import type { Dict } from './tr';
 import type { Game, Lang, LeagueDef } from '../data/types';
 import { useSettings } from '../state/settings';
@@ -149,9 +150,17 @@ export function makeI18n(lang: Lang) {
     return r;
   };
 
+  /** "Worth watching: went to overtime, comeback from 14 down". */
+  const goodGameWhy = (reasons: GoodGameReason[]): string => {
+    const parts = reasons.map((r) =>
+      r.kind === 'overtime' ? t('goodGameOvertime') : t(r.kind === 'comeback' ? 'goodGameComeback' : 'goodGameClose', { n: r.points }),
+    );
+    return parts.length ? `${t('goodGameLong')}: ${parts.join(', ')}` : '';
+  };
+
   return {
     lang, locale, t, num, avg, pct, time, dateShort, dateShortYear, dateLong, dateMedium, dateNumeric, dayLabel, dayMonth,
-    weekdayShort, relativeIn, ago, period, statusShort, statusLong, roundLabel,
+    weekdayShort, relativeIn, ago, period, statusShort, statusLong, roundLabel, goodGameWhy,
   };
 }
 

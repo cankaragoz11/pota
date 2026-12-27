@@ -9,6 +9,8 @@ interface Settings {
   lang: Lang;
   /** Scores of recent games stay hidden until asked for. */
   hideScores: boolean;
+  /** While scores are hidden: still tell which finished games are worth watching. */
+  showPicks: boolean;
 }
 
 function defaultLang(): Lang {
@@ -20,7 +22,7 @@ function defaultLang(): Lang {
   }
 }
 
-const store = createStore<Settings>('pota:settings', { theme: 'system', lang: defaultLang(), hideScores: false });
+const store = createStore<Settings>('pota:settings', { theme: 'system', lang: defaultLang(), hideScores: false, showPicks: false });
 const darkQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 export const useSettings = store.useStore;
@@ -53,6 +55,10 @@ export function setLang(lang: Lang) {
 
 export function setHideScores(hideScores: boolean) {
   store.set({ hideScores });
+}
+
+export function setShowPicks(showPicks: boolean) {
+  store.set({ showPicks });
 }
 
 function resolveDark(theme: ThemePref): boolean {

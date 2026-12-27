@@ -7,6 +7,7 @@ import { matchVideo, nameWords, type Video } from '../src/data/videos';
 import { clutchFirst, isClutch } from '../src/lib/clutch';
 import { calendarGames, fileSlug, foldLine, icsText, teamCalendar } from '../src/lib/ics';
 import type { Game } from '../src/data/types';
+import { goodGame } from '../src/lib/goodGame';
 import { isSpoiler, maskGame } from '../src/lib/spoiler';
 
 describe('comment moderation', () => {
@@ -347,5 +348,41 @@ describe('hidden scores', () => {
     expect(maskGame(real).home.team).toEqual(real.home.team);
     expect(real.home.score).toBe(124);
     expect(isClutch(maskGame(game({ status: 'live', period: 4, clock: '0:30' })), { periods: 4 })).toBe(false);
+  });
+});
+
+describe('games worth watching', () => {
+  const played = (home: number[], away: number[], over: Partial<Game> = {}): Game => ({
+    id: '1',
+    leagueId: 'nba',
+    start: '2026-01-05T23:00:00Z',
+    status: 'final',
+    period: Math.max(home.length, 4),
+    home: { team: { id: 'h', name: 'Home' }, score: home.reduce((a, b) => a + b, 0), periods: home },
+    away: { team: { id: 'a', name: 'Away' }, score: away.reduce((a, b) => a + b, 0), periods: away },
+    ...over,
+  });
+  const kinds = (g: Game, periods = 4) => goodGame(g, { periods }).map((r) => r.kind);
+
+  it('marks close finishes, overtime and comebacks, and says why', () => {
+    expect(goodGame(played([25, 25, 25, 25], [24, 25, 25, 24]), { periods: 4 })).toEqual([{ kind: 'close', points: 2 }]);
+    expect(kinds(played([25, 25, 25, 25, 12], [25, 25, 25, 25, 2]))).toEqual(['overtime']);
+    expect(goodGame(played([15, 20, 30, 35], [30, 22, 20, 20]), { periods: 4 })).toEqual([{ kind: 'comeback', points: 17 }]);
+    expect(goodGame(played([30, 22, 20, 20], [15, 20, 30, 35]), { periods: 4 })).toEqual([{ kind: 'comeback', points: 17 }]);
+  });
+
+  it('leaves out one-sided, unfinished and unknown games', () => {
+    expect(kinds(played([30, 30, 30, 30], [20, 20, 20, 20]))).toEqual([]);
+    expect(kinds(played([26, 25, 25, 26], [24, 25, 25, 20]))).toEqual([]);
+    expect(kinds(played([25, 25, 25], [24, 25, 25], { status: 'live' }))).toEqual([]);
+    expect(kinds(played([0], [0]))).toEqual([]);
+    expect(goodGame(maskGame(played([25, 25, 25, 25], [24, 25, 25, 24])), { periods: 4 })).toEqual([]);
+  });
+
+  it('works without points per period and for leagues that play halves', () => {
+    const bare = played([80], [79]);
+    expect(kinds({ ...bare, home: { ...bare.home, periods: [] }, away: { ...bare.away, periods: [] } })).toEqual(['close']);
+    expect(kinds(played([25, 50], [42, 30], { period: 2 }), 2)).toEqual(['comeback', 'close']);
+    expect(kinds(played([40, 40, 10], [40, 40, 2], { period: 3 }), 2)).toEqual(['overtime']);
   });
 });

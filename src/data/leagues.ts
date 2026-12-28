@@ -102,7 +102,7 @@ const ALL_LEAGUES: LeagueDef[] = [
   {
     id: 'fiba', source: 'espn', espnSlug: 'fiba', short: 'FIBA', region: 'world', flag: 'WORLD', gender: 'm',
     name: { tr: 'FIBA Milli Takımlar', en: 'FIBA National Teams' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 18, noLeaders: true, logo: espnLogo('teamlogos/leagues/500/fiba.png'),
+    periodMinutes: 10, periods: 4, court: 'fiba', order: 18, noLeaders: true, nationalTeams: true, logo: espnLogo('teamlogos/leagues/500/fiba.png'),
   },
 ];
 

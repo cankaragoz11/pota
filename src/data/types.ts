@@ -29,6 +29,8 @@ export interface LeagueDef {
   tbfPrefix?: string;
   /** The source has no player averages for this league, so there is no leaders page. */
   noLeaders?: boolean;
+  /** Teams are countries, so their names can be shown in the reader's language. */
+  nationalTeams?: boolean;
 }
 
 export type GameStatus = 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled';
@@ -36,6 +38,8 @@ export type GameStatus = 'scheduled' | 'live' | 'final' | 'postponed' | 'cancell
 export interface TeamRef {
   id: string;
   name: string;
+  /** The source's own name, when `name` was translated: video titles and searches still use it. */
+  sourceName?: string;
   short?: string;
   abbr?: string;
   logo?: string;

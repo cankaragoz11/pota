@@ -48,7 +48,7 @@ export function SearchDialog() {
       .map((l) => ({ key: `l:${l.id}`, to: `/lig/${l.id}`, title: l.name[lang], meta: l.short, media: <LeagueBadge league={l} size={28} /> }));
     const seen = new Set<string>();
     const teamItems: ResultItem[] = teams
-      .filter(({ team }) => matches(`${team.name} ${team.short ?? ''} ${team.abbr ?? ''}`, term))
+      .filter(({ team }) => matches(`${team.name} ${team.short ?? ''} ${team.abbr ?? ''} ${team.sourceName ?? ''}`, term))
       .sort((a, b) => {
         const fa = fold(a.team.name).startsWith(fold(term)) ? 0 : 1;
         const fb = fold(b.team.name).startsWith(fold(term)) ? 0 : 1;

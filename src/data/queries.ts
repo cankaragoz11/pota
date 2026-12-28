@@ -1,8 +1,12 @@
 import { keepPreviousData, queryOptions, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { providerFor } from './api';
+import { countryNames, teamCountryNames } from './countries';
 import { getLeague, LEAGUES } from './leagues';
-import type { Game, GameDetail, LeagueDef, PlayerHit } from './types';
+import type {
+  Game, GameDetail, GameHistory, LeagueDef, LeagueSchedule, PlayerDetail, PlayerHit, StandingGroup, TeamDetail,
+} from './types';
+import { useSettings } from '../state/settings';
 import { todayKey } from '../lib/time';
 import { isDirect, isUpstreamBlocked, retryOnce } from './http';
 
@@ -91,6 +95,8 @@ export function standingsOptions(leagueId: string) {
 
 // ---------- hooks ----------
 
+const useLang = () => useSettings((s) => s.lang);
+
 export interface LeagueGamesResult {
   league: LeagueDef;
   games: Game[];
@@ -101,8 +107,9 @@ export interface LeagueGamesResult {
 
 /** Games of every league for one local day, fetched in parallel. */
 export function useAllGames(day: string, leagues: LeagueDef[] = LEAGUES) {
+  const lang = useLang();
   return useQueries({
-    queries: leagues.map((l) => gamesOptions(l, day)),
+    queries: leagues.map((l) => ({ ...gamesOptions(l, day), select: countryNames<Game[]>(l, lang) })),
     combine: (results) => {
       const byLeague: LeagueGamesResult[] = results.map((r, i) => ({
         league: leagues[i],
@@ -128,17 +135,21 @@ export function useAllGames(day: string, leagues: LeagueDef[] = LEAGUES) {
 
 export function useLeagueGames(leagueId: string | undefined, day: string) {
   const league = getLeague(leagueId);
-  return useQuery({ ...gamesOptions(league ?? LEAGUES[0], day), enabled: !!league });
+  const select = countryNames<Game[]>(league, useLang());
+  return useQuery({ ...gamesOptions(league ?? LEAGUES[0], day), select, enabled: !!league });
 }
 
 export function useGame(leagueId: string | undefined, id: string | undefined) {
-  return useQuery({ ...gameOptions(leagueId ?? LEAGUES[0].id, id ?? ''), enabled: !!getLeague(leagueId) && !!id });
+  const select = countryNames<GameDetail>(getLeague(leagueId), useLang());
+  return useQuery({ ...gameOptions(leagueId ?? LEAGUES[0].id, id ?? ''), select, enabled: !!getLeague(leagueId) && !!id });
 }
 
 /** Head to head for a game: meetings across the seasons the source offers, and both teams' form. */
 export function useGameHistory(game: Game | undefined) {
   const league = getLeague(game?.leagueId);
+  const select = countryNames<GameHistory>(league, useLang());
   return useQuery({
+    select,
     queryKey: ['history', game?.leagueId, game?.id, game?.home.team.id, game?.away.team.id],
     queryFn: () => providerFor(league!).history(league!, game!),
     enabled: !!league && !!game,
@@ -148,12 +159,15 @@ export function useGameHistory(game: Game | undefined) {
 }
 
 export function useStandings(leagueId: string | undefined) {
-  return useQuery({ ...standingsOptions(leagueId ?? LEAGUES[0].id), enabled: !!getLeague(leagueId) });
+  const select = countryNames<StandingGroup[]>(getLeague(leagueId), useLang());
+  return useQuery({ ...standingsOptions(leagueId ?? LEAGUES[0].id), select, enabled: !!getLeague(leagueId) });
 }
 
 export function useTeams(leagueId: string | undefined) {
   const league = getLeague(leagueId);
+  const select = teamCountryNames(league, useLang());
   return useQuery({
+    select,
     queryKey: ['teams', leagueId],
     queryFn: () => providerFor(league!).teams(league!),
     enabled: !!league,
@@ -162,11 +176,13 @@ export function useTeams(leagueId: string | undefined) {
 }
 
 export function useTeam(leagueId: string | undefined, id: string | undefined) {
-  return useQuery({ ...teamOptions(leagueId ?? LEAGUES[0].id, id ?? ''), enabled: !!getLeague(leagueId) && !!id });
+  const select = countryNames<TeamDetail>(getLeague(leagueId), useLang());
+  return useQuery({ ...teamOptions(leagueId ?? LEAGUES[0].id, id ?? ''), select, enabled: !!getLeague(leagueId) && !!id });
 }
 
 export function usePlayer(leagueId: string | undefined, id: string | undefined) {
-  return useQuery({ ...playerOptions(leagueId ?? LEAGUES[0].id, id ?? ''), enabled: !!getLeague(leagueId) && !!id });
+  const select = countryNames<PlayerDetail>(getLeague(leagueId), useLang());
+  return useQuery({ ...playerOptions(leagueId ?? LEAGUES[0].id, id ?? ''), select, enabled: !!getLeague(leagueId) && !!id });
 }
 
 export function useLeaders(leagueId: string | undefined) {
@@ -181,7 +197,9 @@ export function useLeaders(leagueId: string | undefined) {
 
 export function useSchedule(leagueId: string | undefined, round: string | undefined) {
   const league = getLeague(leagueId);
+  const select = countryNames<LeagueSchedule>(league, useLang());
   return useQuery({
+    select,
     queryKey: ['schedule', leagueId, round ?? 'current'],
     queryFn: () => providerFor(league!).schedule(league!, round),
     enabled: !!league,
@@ -211,8 +229,10 @@ export function usePlayerSearch(q: string) {
 
 /** Team lists of every league, for global search. */
 export function useAllTeams(enabled: boolean) {
+  const lang = useLang();
   return useQueries({
     queries: LEAGUES.map((l) => ({
+      select: teamCountryNames(l, lang),
       queryKey: ['teams', l.id],
       queryFn: () => providerFor(l).teams(l),
       enabled,

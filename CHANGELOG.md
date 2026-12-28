@@ -9,7 +9,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - **Good games are marked** in the score lists: a close finish, overtime or a comeback from ten or more points down. Point at the mark to see why. About one NBA game in four gets it.
 - **With hidden scores**, *Mark the good games* tells you which finished games are worth watching, without the score or the reason. Off until you press it.
-- **Find a team in the college leagues:** a search field above the 32 conference tables and the 365 teams.
+- **Find a team in the college leagues:** a search field above the 32 conference tables and the 365 teams. The closest name comes first.
+- **National teams in Turkish:** the FIBA pages say *Almanya* instead of *Germany* when the site is in Turkish. Search finds both.
 - **Previous and next games:** a day without games in a league's fixtures now offers the closest days that have some.
 
 ### Fixed
@@ -21,6 +22,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - **EuroCup groups** are in order and called *Group A*, *Group B* instead of a single letter.
 - NBL, G League and FIBA no longer promise a leaders list "after the first games": the source has no
   player averages for them, so the tab is gone.
+- FIBA's team list showed every country twice.
+- Türkiye's national team games never got their highlights video, because the word was skipped as a
+  common part of club names.
 
 ## [1.7.0] - 2026-12-26
 

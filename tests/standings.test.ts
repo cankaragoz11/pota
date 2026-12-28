@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { gameDaysToTry, parseStandings } from '../src/data/providers/espn';
-import type { StandingGroup } from '../src/data/types';
+import { countryName, countryNames, teamCountryNames } from '../src/data/countries';
+import { getLeague } from '../src/data/leagues';
+import { gameDaysToTry, parseStandings, parseTeams } from '../src/data/providers/espn';
+import type { Game, StandingGroup } from '../src/data/types';
+import { matchVideo, type Video } from '../src/data/videos';
 import { filterGroups, filterTeams, groupLabel } from '../src/lib/groups';
 import { sideTable } from '../src/lib/sideTable';
 
@@ -85,5 +88,57 @@ describe('closest day with games', () => {
     expect(gameDaysToTry(calendar, '2026-12-28', 1)).toEqual(['2026-12-27', '2026-12-29', '2027-01-02']);
     expect(gameDaysToTry(calendar, '2026-12-28', -1, 2)).toEqual(['2026-12-27', '2026-12-26']);
     expect(gameDaysToTry([], '2026-12-28', 1)).toEqual([]);
+  });
+});
+
+describe('closest match first', () => {
+  const table = (name: string, ...teams: string[]): StandingGroup => ({ name, rows: teams.map((n, i) => ({ rank: i + 1, team: { id: n, name: n }, gp: 1, w: 1, l: 0 })) });
+  const groups = [table('Atlantic 10 Conference', 'Davidson Wildcats', 'Duquesne Dukes'), table('Sun Belt', 'James Madison Dukes'), table('ACC', 'Virginia', 'Duke Blue Devils')];
+
+  it('puts the table of the named team above near misses', () => {
+    const r = filterGroups(groups, 'duke');
+    expect(r.groups.map((g) => g.name)).toEqual(['ACC', 'Atlantic 10 Conference', 'Sun Belt']);
+    expect(r.found).toEqual(['Duquesne Dukes', 'James Madison Dukes', 'Duke Blue Devils']);
+    expect(filterGroups(groups, 'sun belt').groups.map((g) => g.name)).toEqual(['Sun Belt']);
+  });
+  it('does the same in the team list', () => {
+    expect(filterTeams(groups.flatMap((g) => g.rows.map((x) => x.team)), 'duke')[0].name).toBe('Duke Blue Devils');
+  });
+});
+
+describe('national teams in Turkish', () => {
+  const fiba = getLeague('fiba')!;
+
+  it('translates the names the source sends', () => {
+    const names = ['Germany', 'United States', 'Czechia', 'Türkiye', 'South Korea', 'Puerto Rico', 'Ivory Coast', 'Bosnia and Herzegovina'];
+    expect(names.map(countryName)).toEqual(['Almanya', 'ABD', 'Çekya', 'Türkiye', 'Güney Kore', 'Porto Riko', 'Fildişi Sahili', 'Bosna-Hersek']);
+    expect(countryName('World Selection')).toBe('World Selection');
+  });
+  it('changes team names only, and only for a Turkish reader', () => {
+    const game = { id: '1', home: { team: { id: '9', name: 'Germany', short: 'Germany', abbr: 'GER' }, score: 80 }, city: 'Mali', tags: ['Spain'] };
+    expect(countryNames<typeof game>(fiba, 'tr')!(game)).toEqual({ ...game, home: { team: { id: '9', name: 'Almanya', short: 'Almanya', abbr: 'GER', sourceName: 'Germany' }, score: 80 } });
+    expect(countryNames(fiba, 'en')).toBeUndefined();
+    expect(countryNames(getLeague('nba'), 'tr')).toBeUndefined();
+  });
+  it('still finds the highlights, whose titles are in English', () => {
+    const team = (name: string) => ({ team: { id: name, name, short: name }, score: 80, periods: [] });
+    const game = (a: string, b: string): Game => ({ id: '1', leagueId: 'fiba', start: '2026-09-13T18:00:00.000Z', status: 'final', home: team(a), away: team(b) });
+    const video = (id: string, title: string): Video => ({ id, title, published: '2026-09-13T21:00:00.000Z', type: 'highlights', channel: 'FIBA' });
+    const videos = [video('a', 'Germany 🇩🇪 vs Spain 🇪🇸 | Highlights'), video('b', 'Türkiye 🇹🇷 vs USA 🇺🇸 | Highlights')];
+    const tr = countryNames<Game>(fiba, 'tr')!;
+    expect(matchVideo(tr(game('Spain', 'Germany')), videos)?.id).toBe('a');
+    expect(matchVideo(tr(game('United States', 'Türkiye')), videos)?.id).toBe('b');
+    expect(matchVideo(game('Türkiye', 'United States'), videos)?.id).toBe('b');
+    expect(matchVideo(tr(game('Türkiye', 'Germany')), videos)).toBeUndefined();
+  });
+  it('lists a team once when the feed sends it twice', () => {
+    const team = (id: string, displayName: string) => ({ team: { id, displayName } });
+    const j = { sports: [{ leagues: [{ teams: [team('2', 'Spain'), team('2', 'Spain'), team('1', 'Mali'), team('1', 'Mali')] }] }] };
+    expect(parseTeams(j).map((x) => x.name)).toEqual(['Mali', 'Spain']);
+  });
+  it('sorts the team list again', () => {
+    const teams = ['Australia', 'Germany', 'United States'].map((name) => ({ id: name, name }));
+    expect(teamCountryNames(fiba, 'tr')!(teams).map((x) => x.name)).toEqual(['ABD', 'Almanya', 'Avustralya']);
+    expect(teams[0].name).toBe('Australia');
   });
 });

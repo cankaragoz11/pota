@@ -527,8 +527,8 @@ async function standings(league: LeagueDef): Promise<StandingGroup[]> {
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name)!.push(row);
   }
-  return [...groups.entries()].map(([name, rows]) => ({
-    name: groups.size > 1 ? name : undefined,
+  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, rows]) => ({
+    name: groups.size > 1 ? (/^[A-Z]$/.test(name) ? `Group ${name}` : name) : undefined,
     rows: rows.sort((a, b) => a.rank - b.rank),
   }));
 }

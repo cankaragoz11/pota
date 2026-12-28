@@ -4,6 +4,7 @@ import { Star } from 'lucide-react';
 import type { LeagueDef, StandingGroup, StandingRow } from '../../data/types';
 import { useI18n, type TKey } from '../../i18n';
 import { useFavoriteTeamKeys } from '../../state/favorites';
+import { groupLabel } from '../../lib/groups';
 import { TeamLogo } from '../ui/Media';
 import s from './tables.module.css';
 
@@ -253,7 +254,7 @@ export function StandingsTable({
         <div key={gi} className={s.group}>
           {(g.name || g.season) && (
             <h2 className={s.groupTitle}>
-              {g.name}
+              {g.name && groupLabel(g.name, t)}
               {g.season && <span className={s.groupSeason}>{t('seasonPast', { season: g.season })}</span>}
             </h2>
           )}

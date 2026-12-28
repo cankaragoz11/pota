@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseStandings } from '../src/data/providers/espn';
+import { gameDaysToTry, parseStandings } from '../src/data/providers/espn';
 import type { StandingGroup } from '../src/data/types';
+import { filterGroups, filterTeams, groupLabel } from '../src/lib/groups';
 import { sideTable } from '../src/lib/sideTable';
 
 const stat = (name: string, value: number) => ({ name, value, displayValue: String(value) });
@@ -47,5 +48,42 @@ describe('table beside the scores', () => {
     expect(sideTable([group('L', 4, 0)], ['L1'])).toBeNull();
     expect(sideTable([group('E', 4), group('W', 4)], ['x'])).toBeNull();
     expect(sideTable([], ['x'])).toBeNull();
+  });
+});
+
+describe('finding a team in long tables', () => {
+  const team = (id: string, name: string) => ({ id, name });
+  const row = (id: string, name: string) => ({ rank: 1, team: team(id, name), gp: 1, w: 1, l: 0 });
+  const groups: StandingGroup[] = [
+    { name: 'Big Ten Conference', rows: [row('1', 'Illinois Fighting Illini'), row('2', 'Purdue Boilermakers')] },
+    { name: 'Ivy League', rows: [row('3', 'Yale Bulldogs')] },
+  ];
+  const names = (q: string) => filterGroups(groups, q).groups.map((g) => g.name);
+
+  it('keeps the whole table of a team and marks the team', () => {
+    expect(filterGroups(groups, 'illinois')).toMatchObject({ found: ['1'], groups: [{ rows: [{}, {}] }] });
+    expect(names('YALE')).toEqual(['Ivy League']);
+  });
+
+  it('finds a conference by name, everything without text, nothing for nonsense', () => {
+    expect(names('big ten')).toEqual(['Big Ten Conference']);
+    expect(names('  ')).toHaveLength(2);
+    expect(names('zzz')).toEqual([]);
+    expect(filterTeams([team('1', 'Duke'), team('2', 'Yale')], 'yal')).toEqual([team('2', 'Yale')]);
+  });
+
+  it('translates lettered groups only', () => {
+    const t = ((_: string, v?: Record<string, unknown>) => `${v?.n} Grubu`) as Parameters<typeof groupLabel>[1];
+    expect(groupLabel('Group B', t)).toBe('B Grubu');
+    expect(groupLabel('Ivy League', t)).toBe('Ivy League');
+  });
+});
+
+describe('closest day with games', () => {
+  const calendar = ['2026-12-20', '2026-12-26', '2026-12-27', '2026-12-29', '2027-01-02'];
+  it('tries the listed days nearest first, the day before too: its evening games are played here on the next day', () => {
+    expect(gameDaysToTry(calendar, '2026-12-28', 1)).toEqual(['2026-12-27', '2026-12-29', '2027-01-02']);
+    expect(gameDaysToTry(calendar, '2026-12-28', -1, 2)).toEqual(['2026-12-27', '2026-12-26']);
+    expect(gameDaysToTry([], '2026-12-28', 1)).toEqual([]);
   });
 });

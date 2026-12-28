@@ -5,6 +5,7 @@ import { CalendarX2, Eye, EyeOff, RotateCw, Star, Radio, ThumbsUp } from 'lucide
 import { useAllGames, usePrefetch, useStandings } from '../data/queries';
 import type { Game, LeagueDef } from '../data/types';
 import { useI18n } from '../i18n';
+import { sideTable } from '../lib/sideTable';
 import { addDays, isValidDayKey, todayKey } from '../lib/time';
 import { useMediaQuery, useNow } from '../lib/hooks';
 import { favKey, useFavoriteTeamKeys, useFavorites } from '../state/favorites';
@@ -45,8 +46,8 @@ function pickFeatured(groups: Array<{ league: LeagueDef; games: Game[] }>, favs:
 function StandingsSnippet({ league, highlight }: { league: LeagueDef; highlight: string[] }) {
   const { t, lang } = useI18n();
   const q = useStandings(league.id);
-  const groups = q.data ?? [];
-  if (!groups.length || !groups[0].rows.length) return null;
+  const pick = sideTable(q.data ?? [], highlight);
+  if (!pick) return null;
   return (
     <Card>
       <CardHeader title={`${league.name[lang]}`}>
@@ -54,7 +55,7 @@ function StandingsSnippet({ league, highlight }: { league: LeagueDef; highlight:
           {t('tabStandings')}
         </Link>
       </CardHeader>
-      <StandingsTable groups={[{ ...groups[0], name: undefined }]} league={league} compact limit={8} highlight={highlight} />
+      <StandingsTable groups={[pick]} league={league} compact highlight={highlight} />
     </Card>
   );
 }

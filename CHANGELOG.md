@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
 ### Added
 - **Good games are marked** in the score lists: a close finish, overtime or a comeback from ten or more points down. Point at the mark to see why. About one NBA game in four gets it.
 - **With hidden scores**, *Mark the good games* tells you which finished games are worth watching, without the score or the reason. Off until you press it.

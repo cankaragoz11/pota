@@ -9,6 +9,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - **Good games are marked** in the score lists: a close finish, overtime or a comeback from ten or more points down. Point at the mark to see why. About one NBA game in four gets it.
 - **With hidden scores**, *Mark the good games* tells you which finished games are worth watching, without the score or the reason. Off until you press it.
+- **Find a team in the college leagues:** a search field above the 32 conference tables and the 365 teams.
+- **Previous and next games:** a day without games in a league's fixtures now offers the closest days that have some.
 
 ### Fixed
 - **College standings:** every NCAA team, men and women, showed 0 wins and 0 losses. The feed repeats
@@ -16,6 +18,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - **The small table beside the scores** always showed the league's first group. It now shows the group
   a team in the game above it plays in, keeps that team in the list even when it stands lower, and
   stays away when there is nothing to show.
+- **EuroCup groups** are in order and called *Group A*, *Group B* instead of a single letter.
+- NBL, G League and FIBA no longer promise a leaders list "after the first games": the source has no
+  player averages for them, so the tab is gone.
 
 ## [1.7.0] - 2026-12-26
 

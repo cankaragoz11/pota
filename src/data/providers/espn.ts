@@ -657,7 +657,33 @@ async function schedule(league: LeagueDef, round?: string): Promise<LeagueSchedu
     const d = addDays(day, i - 7);
     return { id: d, label: d, current: d === today };
   });
-  return { kind: 'date', rounds, round: day, games: await gamesByDate(league, day) };
+  const games = await gamesByDate(league, day);
+  if (games.length) return { kind: 'date', rounds, round: day, games };
+  const [prevDay, nextDay] = await Promise.all([closestGameDay(league, day, -1), closestGameDay(league, day, 1)]);
+  return { kind: 'date', rounds, round: day, games, prevDay, nextDay };
+}
+
+/**
+ * The closest day with games before or after `day`, from the list of game days the
+ * scoreboard carries. Those are American days, so an evening game there can fall on the
+ * next day here: the games themselves decide. A few listed days turn out empty.
+ */
+async function closestGameDay(league: LeagueDef, day: string, dir: 1 | -1): Promise<string | undefined> {
+  const board = (d?: string) =>
+    getJsonOrNull('espn', `/apis/site/v2/sports/basketball/${league.espnSlug}/scoreboard`, { ...(d && { dates: d.replace(/-/g, '') }), ...ncaaParams(league) });
+  const listed = (j: any): string[] => (j?.leagues?.[0]?.calendar ?? []).filter((d: unknown) => typeof d === 'string').map((d: string) => d.slice(0, 10));
+  let calendar = listed(await board(day));
+  if (!calendar.length) calendar = listed(await board()); // outside a tournament only the plain address has the list
+  for (const d of gameDaysToTry(calendar, day, dir)) {
+    const days = ((await board(d))?.events ?? []).map((ev: any) => localDayOf(ev.date)).filter((x: string) => (dir > 0 ? x > day : x < day));
+    if (days.length) return days.sort()[dir > 0 ? 0 : days.length - 1];
+  }
+  return undefined;
+}
+
+export function gameDaysToTry(calendar: string[], day: string, dir: 1 | -1, max = 4): string[] {
+  const sorted = [...calendar].sort();
+  return dir > 0 ? sorted.filter((d) => d >= addDays(day, -1)).slice(0, max) : sorted.filter((d) => d <= day).slice(-max).reverse();
 }
 
 async function searchPlayers(league: LeagueDef, q: string): Promise<PlayerHit[]> {

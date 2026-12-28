@@ -27,6 +27,8 @@ export interface LeagueDef {
   espnSlug?: string;
   elCode?: 'E' | 'U';
   tbfPrefix?: string;
+  /** The source has no player averages for this league, so there is no leaders page. */
+  noLeaders?: boolean;
 }
 
 export type GameStatus = 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled';
@@ -364,6 +366,9 @@ export interface LeagueSchedule {
   rounds: RoundInfo[];
   round: string;
   games: Game[];
+  /** On a day without games: the closest days that have some. */
+  prevDay?: string;
+  nextDay?: string;
 }
 
 export interface PlayerHit {

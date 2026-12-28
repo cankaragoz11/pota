@@ -82,7 +82,7 @@ const ALL_LEAGUES: LeagueDef[] = [
   {
     id: 'gleague', source: 'espn', espnSlug: 'nba-development', short: 'G League', region: 'us', flag: 'US', gender: 'm',
     name: { tr: 'NBA G League', en: 'NBA G League' },
-    periodMinutes: 12, periods: 4, court: 'nba', order: 14,
+    periodMinutes: 12, periods: 4, court: 'nba', order: 14, noLeaders: true,
   },
   {
     id: 'ncaam', source: 'espn', espnSlug: 'mens-college-basketball', short: 'NCAA', region: 'us', flag: 'US', gender: 'm',
@@ -97,12 +97,12 @@ const ALL_LEAGUES: LeagueDef[] = [
   {
     id: 'nbl', source: 'espn', espnSlug: 'nbl', short: 'NBL', region: 'world', flag: 'AU', gender: 'm',
     name: { tr: 'NBL (Avustralya)', en: 'NBL (Australia)' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 17, logo: espnLogo('teamlogos/leagues/500/nbl.png'),
+    periodMinutes: 10, periods: 4, court: 'fiba', order: 17, noLeaders: true, logo: espnLogo('teamlogos/leagues/500/nbl.png'),
   },
   {
     id: 'fiba', source: 'espn', espnSlug: 'fiba', short: 'FIBA', region: 'world', flag: 'WORLD', gender: 'm',
     name: { tr: 'FIBA Milli Takımlar', en: 'FIBA National Teams' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 18, logo: espnLogo('teamlogos/leagues/500/fiba.png'),
+    periodMinutes: 10, periods: 4, court: 'fiba', order: 18, noLeaders: true, logo: espnLogo('teamlogos/leagues/500/fiba.png'),
   },
 ];
 

@@ -379,11 +379,14 @@ export function parseStandings(j: any): StandingGroup[] {
     .filter((g: StandingGroup) => g.rows.length);
 }
 
-async function teams(league: LeagueDef): Promise<TeamRef[]> {
-  const j = await site(league, '/teams', { limit: 500 });
-  const list = j?.sports?.[0]?.leagues?.[0]?.teams ?? [];
-  return list.map((t: any) => teamRef(t.team)).sort((a: TeamRef, b: TeamRef) => a.name.localeCompare(b.name));
+/** The team list by name. The feed can send a team twice (every FIBA team), so each id is kept once. */
+export function parseTeams(j: any): TeamRef[] {
+  const list: any[] = j?.sports?.[0]?.leagues?.[0]?.teams ?? [];
+  const byId = new Map(list.map((x) => [String(x.team?.id), teamRef(x.team)]));
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+const teams = async (league: LeagueDef): Promise<TeamRef[]> => parseTeams(await site(league, '/teams', { limit: 500 }));
 
 function rosterPlayer(a: any): RosterPlayer {
   return {
@@ -424,7 +427,8 @@ async function team(league: LeagueDef, id: string): Promise<TeamDetail> {
   return {
     team: teamRef(t),
     leagueId: league.id,
-    city: t.location,
+    // A country is not in a city; the feed repeats its name there.
+    city: league.nationalTeams ? undefined : t.location,
     venue: t.franchise?.venue?.fullName,
     coach: coach ? `${coach.firstName ?? ''} ${coach.lastName ?? ''}`.trim() : undefined,
     record: total ? { w, l } : undefined,

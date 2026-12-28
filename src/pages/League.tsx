@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useOutletContext, useParams, useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight, ListOrdered, Trophy, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ListOrdered, Search, Trophy, Users, X } from 'lucide-react';
 import { getLeague, getTableLeague } from '../data/leagues';
 import { useLeaders, useSchedule, useStandings, useTeams } from '../data/queries';
 import type { Game, LeaderCategory, LeaderKey, LeagueDef, LeagueSchedule } from '../data/types';
 import { useI18n, type TKey } from '../i18n';
+import { filterGroups, filterTeams } from '../lib/groups';
 import { localDayOf, parseDayKey } from '../lib/time';
 import { togglePinnedLeague, useFavorites, toggleFavoriteTeam, favKey, useFavoriteTeamKeys } from '../state/favorites';
 import { GameRow } from '../components/games/GameRow';
@@ -15,6 +16,7 @@ import { Flag, LeagueBadge, PlayerPhoto, TeamLogo } from '../components/ui/Media
 import { Card, CardHeader, EmptyState, ErrorState, Skeleton } from '../components/ui/States';
 import { LeagueMissing } from './NotFound';
 import { TableLeaguePage } from './TableLeague';
+import u from '../components/ui/ui.module.css';
 import s from './league.module.css';
 
 interface Ctx {
@@ -56,13 +58,55 @@ export function LeaguePage() {
           items={[
             { to: base, label: t('tabFixtures'), end: true },
             { to: `${base}/puan-durumu`, label: t('tabStandings') },
-            { to: `${base}/liderler`, label: t('tabLeaders') },
+            ...(league.noLeaders ? [] : [{ to: `${base}/liderler`, label: t('tabLeaders') }]),
             { to: `${base}/takimlar`, label: t('tabTeams') },
           ]}
         />
       </HeroCard>
       <Outlet context={{ league }} />
     </PageStack>
+  );
+}
+
+/** The text of the search field, kept in the address so Back returns to the same list. */
+function useFilter() {
+  const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(params.get('ara') ?? '');
+  // The address follows a moment later: it changes too slowly to type into.
+  useEffect(() => {
+    if (text === (params.get('ara') ?? '')) return;
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(params);
+      if (text) next.set('ara', text);
+      else next.delete('ara');
+      setParams(next, { replace: true });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [text, params, setParams]);
+  // Hundreds of rows may redraw late, the letters may not.
+  return [text, setText, useDeferredValue(text)] as const;
+}
+
+function FilterField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const { t } = useI18n();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className={s.filter} role="search">
+      <Search size={16} aria-hidden />
+      <input ref={input} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} autoComplete="off" spellCheck={false} enterKeyHint="search" />
+      {value && (
+        <button
+          type="button"
+          aria-label={t('filterClear')}
+          onClick={() => {
+            onChange('');
+            input.current?.focus();
+          }}
+        >
+          <X size={16} aria-hidden />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -161,7 +205,28 @@ export function LeagueFixtures() {
           ))}
         </div>
       ) : (
-        <EmptyState icon={<ListOrdered size={22} />} title={t('noFixtures')} />
+        <EmptyState
+          icon={<ListOrdered size={22} />}
+          title={t(sch?.kind === 'date' ? 'noGamesDay' : 'noFixtures')}
+          action={
+            sch?.prevDay || sch?.nextDay ? (
+              <div className={s.dayJumps}>
+                {sch.prevDay && (
+                  <button type="button" className={u.button} onClick={() => select(sch.prevDay!)}>
+                    <ChevronLeft size={16} aria-hidden />
+                    {t('prevGameDay', { day: i18n.dayMonth(parseDayKey(sch.prevDay)) })}
+                  </button>
+                )}
+                {sch.nextDay && (
+                  <button type="button" className={u.button} onClick={() => select(sch.nextDay!)}>
+                    {t('nextGameDay', { day: i18n.dayMonth(parseDayKey(sch.nextDay)) })}
+                    <ChevronRight size={16} aria-hidden />
+                  </button>
+                )}
+              </div>
+            ) : undefined
+          }
+        />
       )}
     </Card>
   );
@@ -171,6 +236,7 @@ export function LeagueStandings() {
   const { league } = useLeagueCtx();
   const { t } = useI18n();
   const q = useStandings(league.id);
+  const [text, setText, query] = useFilter();
   if (q.isLoading)
     return (
       <Card>
@@ -185,10 +251,17 @@ export function LeagueStandings() {
   const groups = q.data ?? [];
   if (!groups.length) return <Card><EmptyState icon={<Trophy size={22} />} title={t('noStandings')} hint={t('noStandingsHint')} /></Card>;
   const past = groups[0].season;
+  const searchable = groups.length > 4;
+  const shown = searchable ? filterGroups(groups, query) : { groups, found: [] };
   return (
     <Card>
       {past && <p className={s.note}>{t('seasonPastNote')}</p>}
-      <StandingsTable groups={groups} league={league} />
+      {searchable && <FilterField value={text} onChange={setText} label={t('filterTable')} />}
+      {shown.groups.length ? (
+        <StandingsTable groups={shown.groups} league={league} highlight={shown.found} />
+      ) : (
+        <EmptyState icon={<Search size={22} />} title={t('filterNone', { q: query.trim() })} />
+      )}
     </Card>
   );
 }
@@ -260,7 +333,7 @@ export function LeagueLeaders() {
     );
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
   const cats = q.data ?? [];
-  if (!cats.length) return <Card><EmptyState icon={<Trophy size={22} />} title={t('noLeaders')} hint={t('noLeadersHint')} /></Card>;
+  if (!cats.length) return <Card><EmptyState icon={<Trophy size={22} />} title={t('noLeaders')} hint={t(league.noLeaders ? 'noLeadersSource' : 'noLeadersHint')} /></Card>;
   return (
     <div className={s.leadersGrid}>
       {cats.map((c) => (
@@ -275,6 +348,7 @@ export function LeagueTeams() {
   const { t } = useI18n();
   const q = useTeams(league.id);
   const favs = useFavoriteTeamKeys();
+  const [text, setText, query] = useFilter();
   if (q.isLoading)
     return (
       <div className={s.teamsGrid}>
@@ -286,9 +360,11 @@ export function LeagueTeams() {
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>;
   const teams = q.data ?? [];
   if (!teams.length) return <Card><EmptyState icon={<Users size={22} />} title={t('noData')} /></Card>;
-  return (
+  const searchable = teams.length > 40;
+  const shown = searchable ? filterTeams(teams, query) : teams;
+  const grid = (
     <div className={s.teamsGrid}>
-      {teams.map((team) => {
+      {shown.map((team) => {
         const fav = favs.has(favKey(league.id, team.id));
         return (
           <Link key={team.id} to={`/takim/${league.id}/${encodeURIComponent(team.id)}`} className={s.teamTile}>
@@ -299,5 +375,15 @@ export function LeagueTeams() {
         );
       })}
     </div>
+  );
+  if (!searchable) return grid;
+  return (
+    <>
+      <Card>
+        <FilterField value={text} onChange={setText} label={t('filterTeams')} />
+        {!shown.length && <EmptyState icon={<Search size={22} />} title={t('filterNone', { q: query.trim() })} />}
+      </Card>
+      {grid}
+    </>
   );
 }

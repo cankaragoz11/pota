@@ -141,9 +141,14 @@ export function nameWords(s: string): string[] {
   return out.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
 }
 
+/** National teams whose own name says too little: "Türkiye" is in many club names, and titles write "USA". */
+const NATIONAL: Record<string, string[]> = { 'Türkiye': ['turkiye', 'turkey'], 'United States': ['usa'] };
+
 function teamKeys(team: TeamRef, other: TeamRef): string[] {
-  const theirs = new Set([...nameWords(other.name), ...nameWords(other.short ?? '')]);
-  return [...new Set([...nameWords(team.name), ...nameWords(team.short ?? '')])].filter((w) => !STOP.has(w) && !theirs.has(w));
+  const own = team.sourceName ?? team.name;
+  if (NATIONAL[own]) return NATIONAL[own];
+  const theirs = new Set([...nameWords(other.sourceName ?? other.name), ...nameWords(other.short ?? '')]);
+  return [...new Set([...nameWords(own), ...nameWords(team.sourceName ? '' : (team.short ?? ''))])].filter((w) => !STOP.has(w) && !theirs.has(w));
 }
 
 const HOUR = 3600_000;

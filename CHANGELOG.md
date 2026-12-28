@@ -10,6 +10,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - **Good games are marked** in the score lists: a close finish, overtime or a comeback from ten or more points down. Point at the mark to see why. About one NBA game in four gets it.
 - **With hidden scores**, *Mark the good games* tells you which finished games are worth watching, without the score or the reason. Off until you press it.
 
+### Fixed
+- **College standings:** every NCAA team, men and women, showed 0 wins and 0 losses. The feed repeats
+  its numbers for home, road and conference games and the site read the last set.
+- **The small table beside the scores** always showed the league's first group. It now shows the group
+  a team in the game above it plays in, keeps that team in the list even when it stands lower, and
+  stays away when there is nothing to show.
+
 ## [1.7.0] - 2026-12-26
 
 ### Added

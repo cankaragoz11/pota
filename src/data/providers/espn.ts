@@ -343,13 +343,17 @@ async function standings(league: LeagueDef): Promise<StandingGroup[]> {
   return groups;
 }
 
-function parseStandings(j: any): StandingGroup[] {
+export function parseStandings(j: any): StandingGroup[] {
   const groups = j?.children?.length ? j.children : [j];
   return groups
     .map((grp: any) => {
       const rows: StandingRow[] = (grp?.standings?.entries ?? []).map((e: any) => {
         const s = new Map<string, any>();
-        for (const x of e.stats ?? []) s.set(x.name ?? x.type, x);
+        // College teams repeat every name for home, road and conference games; the first one is the whole season.
+        for (const x of e.stats ?? []) {
+          const key = x.name ?? x.type;
+          if (!s.has(key)) s.set(key, x);
+        }
         const v = (k: string) => s.get(k)?.value;
         const d = (k: string) => s.get(k)?.displayValue ?? s.get(k)?.summary;
         return {
